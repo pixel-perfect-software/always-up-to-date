@@ -6,9 +6,10 @@ Always Up To Date (`autd`) is a TypeScript CLI that keeps a project's dependenci
 
 Prerequisites:
 
-- Node.js `^22.23.0 || >=24.17.0` (`.tool-versions` pins 24.22.1)
-- pnpm 12 or later (`.tool-versions` pins 12.18.0). This repository uses pnpm for everything: never npx, npm or yarn in its commands, scripts or docs
+- Node.js `^22.23.0 || >=24.17.0` (`mise.toml` pins 26.14.0)
+- pnpm 12 or later (`mise.toml` pins 12.25.1). This repository uses pnpm for everything: never npx, npm or yarn in its commands, scripts or docs
 - Git
+- [mise](https://mise.jdx.dev): `mise install` in the checkout sets up the pinned Node, pnpm and Bun (Bun is needed only for `build:binary`)
 
 ```bash
 git clone https://github.com/pixel-perfect-software/always-up-to-date.git

@@ -90,16 +90,17 @@ function versionOf(manifest: unknown): string {
   return version
 }
 
-/** Bun on PATH must be the version `.tool-versions` pins: it is the runtime inside the binary. */
+/** Bun on PATH must be the version `mise.toml` pins: it is the runtime inside the binary. */
 async function checkBun(): Promise<string> {
   const pinned = pinnedBunVersion(
-    readFileSync(path.join(ROOT, '.tool-versions'), 'utf8'),
+    readFileSync(path.join(ROOT, 'mise.toml'), 'utf8'),
   )
-  if (!pinned) throw new GuardError('.tool-versions has no `bun` line.')
+  if (!pinned)
+    throw new GuardError('mise.toml pins no `bun` version under [tools].')
   const found = (await exec('bun', ['--version'])).trim()
   if (found !== pinned) {
     throw new GuardError(
-      `bun ${found} is on PATH, but .tool-versions pins ${pinned}.`,
+      `bun ${found} is on PATH, but mise.toml pins ${pinned}.`,
     )
   }
   return pinned

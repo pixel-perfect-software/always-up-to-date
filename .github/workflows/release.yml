@@ -88,15 +88,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # pnpm's and Node's versions come from .tool-versions, as they do locally.
+      # pnpm's and Node's versions come from mise.toml, as they do locally.
       - id: tools
-        run: echo "pnpm=$(awk '$1 == "pnpm" { print $2 }' .tool-versions)" >> "$GITHUB_OUTPUT"
+        shell: bash
+        run: |
+          for tool in pnpm; do
+            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^$tool *= *['\"]([^'\"]+)['\"].*/\1/p" mise.toml)
+            if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
+            echo "$tool=$version" >> "$GITHUB_OUTPUT"
+          done
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           version: ${{ steps.tools.outputs.pnpm }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .tool-versions
+          node-version-file: mise.toml
           package-manager-cache: false
 
       - run: pnpm install --frozen-lockfile
@@ -147,18 +153,24 @@ jobs:
         with:
           persist-credentials: false
       - id: tools
-        run: echo "pnpm=$(awk '$1 == "pnpm" { print $2 }' .tool-versions)" >> "$GITHUB_OUTPUT"
+        shell: bash
+        run: |
+          for tool in pnpm bun; do
+            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^$tool *= *['\"]([^'\"]+)['\"].*/\1/p" mise.toml)
+            if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
+            echo "$tool=$version" >> "$GITHUB_OUTPUT"
+          done
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           version: ${{ steps.tools.outputs.pnpm }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .tool-versions
+          node-version-file: mise.toml
           package-manager-cache: false
       # The binary build compiles with Bun.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version-file: .tool-versions
+          bun-version: ${{ steps.tools.outputs.bun }}
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
@@ -250,9 +262,18 @@ jobs:
           persist-credentials: false
           path: source
           sparse-checkout: testRepos/bun-single
+      - id: tools
+        shell: bash
+        working-directory: source
+        run: |
+          for tool in bun; do
+            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^$tool *= *['\"]([^'\"]+)['\"].*/\1/p" mise.toml)
+            if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
+            echo "$tool=$version" >> "$GITHUB_OUTPUT"
+          done
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version-file: source/.tool-versions
+          bun-version: ${{ steps.tools.outputs.bun }}
       - name: Check a bun project with the binary
         shell: bash
         run: |

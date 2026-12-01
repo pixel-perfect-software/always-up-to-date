@@ -64,7 +64,7 @@ export const BINARY_NAME = 'autd'
 
 export const THIRD_PARTY_FILE = 'third-party-licenses.txt'
 
-/** Bun's own notice, vendored from the release `.tool-versions` pins. */
+/** Bun's own notice, vendored from the release `mise.toml` pins. */
 export const BUN_LICENSE_FILE = 'BUN-LICENSE.md'
 
 /** What every archive holds besides the binary. */
@@ -123,11 +123,18 @@ export function selectTargets(
   return TARGETS.filter((target) => chosen.has(target))
 }
 
-/** The `bun` version `.tool-versions` pins, or null when it has no `bun` line. */
-export function pinnedBunVersion(toolVersions: string): string | null {
-  for (const line of toolVersions.split('\n')) {
-    const [tool, version] = line.trim().split(/\s+/)
-    if (tool === 'bun' && version) return version
+/** The `bun` version `mise.toml` pins under `[tools]`, or null when that table has none. */
+export function pinnedBunVersion(miseToml: string): string | null {
+  let inTools = false
+  for (const line of miseToml.split(/\r?\n/)) {
+    const trimmed = line.trim()
+    if (trimmed.startsWith('[')) {
+      inTools = /^\[tools\](\s*#.*)?$/.test(trimmed)
+      continue
+    }
+    if (!inTools) continue
+    const match = /^bun\s*=\s*(['"])([^'"]+)\1/.exec(trimmed)
+    if (match) return match[2] ?? null
   }
   return null
 }

@@ -20,7 +20,7 @@ catalog:
   ajv: 8.20.0
   esbuild: 0.28.2
   jest-coverage-badges: 1.1.2
-  provino: 0.1.0-rc.16
+  provino: 0.1.0-rc.17
   typescript: 7.0.2
 
 minimumReleaseAgeExclude:

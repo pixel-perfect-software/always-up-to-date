@@ -6,7 +6,7 @@ on:
   pull_request:
 
 # Actions are pinned to the commit of a release (version in the comment), as in release.yml;
-# Dependabot proposes updates. Tool versions come from .tool-versions, as they do locally.
+# Dependabot proposes updates. Tool versions come from mise.toml, as they do locally.
 permissions:
   contents: read
 
@@ -16,13 +16,13 @@ concurrency:
 
 jobs:
   test:
-    # tool-versions is the Node in .tool-versions; 22.23.x is the engines floor on the 22 line.
-    name: ${{ matrix.node == 'tool-versions' && format('test ({0})', matrix.os) || format('test ({0}, Node {1})', matrix.os, matrix.node) }}
+    # mise is the Node in mise.toml; 24.23.0 covers the 24 line; 22.23.x is the engines floor on the 22 line.
+    name: ${{ matrix.node == 'mise' && format('test ({0})', matrix.os) || format('test ({0}, Node {1})', matrix.os, matrix.node) }}
     strategy:
       fail-fast: false
       matrix:
         os: [ ubuntu-latest, windows-latest ]
-        node: [ tool-versions, 22.23.x ]
+        node: [ mise, 24.23.0, 22.23.x ]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -32,22 +32,28 @@ jobs:
       - id: tools
         shell: bash
         run: |
-          echo "pnpm=$(awk '$1 == "pnpm" { print $2 }' .tool-versions)" >> "$GITHUB_OUTPUT"
-          echo "node=$(awk '$1 == "nodejs" { print $2 }' .tool-versions)" >> "$GITHUB_OUTPUT"
+          for tool in pnpm; do
+            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^$tool *= *['\"]([^'\"]+)['\"].*/\1/p" mise.toml)
+            if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
+            echo "$tool=$version" >> "$GITHUB_OUTPUT"
+          done
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           version: ${{ steps.tools.outputs.pnpm }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ matrix.node == 'tool-versions' && steps.tools.outputs.node || matrix.node }}
+          # Exactly one of the two is set (setup-node warns when both are): mise.toml's Node
+          # on the mise leg, the matrix's version on the others.
+          node-version: ${{ matrix.node != 'mise' && matrix.node || '' }}
+          node-version-file: ${{ matrix.node == 'mise' && 'mise.toml' || '' }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Formatting and types don't depend on the OS or the Node version: once is enough.
       - name: Check formatting and lint
-        if: runner.os == 'Linux' && matrix.node == 'tool-versions'
+        if: runner.os == 'Linux' && matrix.node == 'mise'
         run: pnpm run format-and-lint
       - name: Check TypeScript
-        if: runner.os == 'Linux' && matrix.node == 'tool-versions'
+        if: runner.os == 'Linux' && matrix.node == 'mise'
         run: pnpm run check-types
       - name: Run tests
         run: pnpm test
@@ -93,13 +99,18 @@ jobs:
           persist-credentials: false
       - id: tools
         shell: bash
-        run: echo "pnpm=$(awk '$1 == "pnpm" { print $2 }' .tool-versions)" >> "$GITHUB_OUTPUT"
+        run: |
+          for tool in pnpm bun; do
+            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^$tool *= *['\"]([^'\"]+)['\"].*/\1/p" mise.toml)
+            if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
+            echo "$tool=$version" >> "$GITHUB_OUTPUT"
+          done
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           version: ${{ steps.tools.outputs.pnpm }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .tool-versions
+          node-version-file: mise.toml
           cache: pnpm
       # yarn 1.22.22 / 4.18.1 come from each testRepo's packageManager, through Corepack.
       # Only yarn's shims, so pnpm stays the version set up above.
@@ -111,7 +122,7 @@ jobs:
         if: matrix.pm == 'bun' || matrix.cli == 'binary'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version-file: .tool-versions
+          bun-version: ${{ steps.tools.outputs.bun }}
       - name: Show tool versions
         shell: bash
         run: |
@@ -159,18 +170,23 @@ jobs:
           persist-credentials: false
       - id: tools
         shell: bash
-        run: echo "pnpm=$(awk '$1 == "pnpm" { print $2 }' .tool-versions)" >> "$GITHUB_OUTPUT"
+        run: |
+          for tool in pnpm bun; do
+            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^$tool *= *['\"]([^'\"]+)['\"].*/\1/p" mise.toml)
+            if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
+            echo "$tool=$version" >> "$GITHUB_OUTPUT"
+          done
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           version: ${{ steps.tools.outputs.pnpm }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .tool-versions
+          node-version-file: mise.toml
           cache: pnpm
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version-file: .tool-versions
+          bun-version: ${{ steps.tools.outputs.bun }}
       - run: pnpm install --frozen-lockfile
       - name: Build the host binary
         run: |
@@ -231,18 +247,23 @@ jobs:
           persist-credentials: false
       - id: tools
         shell: bash
-        run: echo "pnpm=$(awk '$1 == "pnpm" { print $2 }' .tool-versions)" >> "$GITHUB_OUTPUT"
+        run: |
+          for tool in pnpm bun; do
+            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^$tool *= *['\"]([^'\"]+)['\"].*/\1/p" mise.toml)
+            if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
+            echo "$tool=$version" >> "$GITHUB_OUTPUT"
+          done
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           version: ${{ steps.tools.outputs.pnpm }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .tool-versions
+          node-version-file: mise.toml
           cache: pnpm
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version-file: .tool-versions
+          bun-version: ${{ steps.tools.outputs.bun }}
       - name: Lint the render script
         if: runner.os == 'Linux'
         run: shellcheck packaging/homebrew/render.sh
@@ -316,19 +337,24 @@ jobs:
           persist-credentials: false
       - id: tools
         shell: bash
-        run: echo "pnpm=$(awk '$1 == "pnpm" { print $2 }' .tool-versions)" >> "$GITHUB_OUTPUT"
+        run: |
+          for tool in pnpm bun; do
+            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^$tool *= *['\"]([^'\"]+)['\"].*/\1/p" mise.toml)
+            if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
+            echo "$tool=$version" >> "$GITHUB_OUTPUT"
+          done
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           version: ${{ steps.tools.outputs.pnpm }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .tool-versions
+          node-version-file: mise.toml
           cache: pnpm
       - name: Set up Bun
         if: matrix.target == 'bun'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version-file: .tool-versions
+          bun-version: ${{ steps.tools.outputs.bun }}
       - name: Install hyperfine
         shell: bash
         run: |
