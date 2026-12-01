@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           for tool in pnpm; do
-            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^$tool *= *['\"]([^'\"]+)['\"].*/\1/p" mise.toml)
+            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^\"?(npm:)?$tool\"? *= *['\"]([^'\"]+)['\"].*/\2/p" mise.toml)
             if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
             echo "$tool=$version" >> "$GITHUB_OUTPUT"
           done
@@ -100,8 +100,8 @@ jobs:
       - id: tools
         shell: bash
         run: |
-          for tool in pnpm bun; do
-            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^$tool *= *['\"]([^'\"]+)['\"].*/\1/p" mise.toml)
+          for tool in pnpm bun corepack; do
+            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^\"?(npm:)?$tool\"? *= *['\"]([^'\"]+)['\"].*/\2/p" mise.toml)
             if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
             echo "$tool=$version" >> "$GITHUB_OUTPUT"
           done
@@ -113,10 +113,19 @@ jobs:
           node-version-file: mise.toml
           cache: pnpm
       # yarn 1.22.22 / 4.18.1 come from each testRepo's packageManager, through Corepack.
-      # Only yarn's shims, so pnpm stays the version set up above.
+      # Node 25 and later ship no Corepack, so the version mise.toml pins is installed here.
+      # Only yarn's shims go on PATH, first: pnpm stays the version set up above, and the
+      # runner image's own yarn (1.22.22 on Windows) comes after them.
       - name: Enable yarn through Corepack
         if: matrix.pm == 'yarn' || matrix.pm == 'berry'
-        run: corepack enable yarn
+        shell: bash
+        env:
+          COREPACK_VERSION: ${{ steps.tools.outputs.corepack }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/corepack" "$RUNNER_TEMP/yarn-shims"
+          pnpm add "corepack@$COREPACK_VERSION" --dir "$RUNNER_TEMP/corepack"
+          pnpm --dir "$RUNNER_TEMP/corepack" exec corepack enable --install-directory "$RUNNER_TEMP/yarn-shims" yarn
+          echo "$RUNNER_TEMP/yarn-shims" >> "$GITHUB_PATH"
       # The binary build compiles with Bun, so every binary job needs it, not only bun's.
       - name: Set up Bun
         if: matrix.pm == 'bun' || matrix.cli == 'binary'
@@ -172,7 +181,7 @@ jobs:
         shell: bash
         run: |
           for tool in pnpm bun; do
-            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^$tool *= *['\"]([^'\"]+)['\"].*/\1/p" mise.toml)
+            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^\"?(npm:)?$tool\"? *= *['\"]([^'\"]+)['\"].*/\2/p" mise.toml)
             if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
             echo "$tool=$version" >> "$GITHUB_OUTPUT"
           done
@@ -249,7 +258,7 @@ jobs:
         shell: bash
         run: |
           for tool in pnpm bun; do
-            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^$tool *= *['\"]([^'\"]+)['\"].*/\1/p" mise.toml)
+            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^\"?(npm:)?$tool\"? *= *['\"]([^'\"]+)['\"].*/\2/p" mise.toml)
             if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
             echo "$tool=$version" >> "$GITHUB_OUTPUT"
           done
@@ -338,8 +347,8 @@ jobs:
       - id: tools
         shell: bash
         run: |
-          for tool in pnpm bun; do
-            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^$tool *= *['\"]([^'\"]+)['\"].*/\1/p" mise.toml)
+          for tool in pnpm bun corepack; do
+            version=$(sed -nE "/^\[tools\]/,/^\[/ s/^\"?(npm:)?$tool\"? *= *['\"]([^'\"]+)['\"].*/\2/p" mise.toml)
             if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
             echo "$tool=$version" >> "$GITHUB_OUTPUT"
           done
@@ -350,6 +359,16 @@ jobs:
         with:
           node-version-file: mise.toml
           cache: pnpm
+      # Node 25 and later ship no Corepack, and the bench runs it for yarn: the version
+      # mise.toml pins goes at the end of PATH, so the pnpm and yarn bins it carries shadow nothing.
+      - name: Install Corepack
+        if: matrix.target == 'yarn' || matrix.target == 'berry' || matrix.target == 'berry-nm'
+        env:
+          COREPACK_VERSION: ${{ steps.tools.outputs.corepack }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/corepack"
+          pnpm add "corepack@$COREPACK_VERSION" --dir "$RUNNER_TEMP/corepack"
+          echo "PATH=$PATH:$RUNNER_TEMP/corepack/node_modules/.bin" >> "$GITHUB_ENV"
       - name: Set up Bun
         if: matrix.target == 'bun'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
