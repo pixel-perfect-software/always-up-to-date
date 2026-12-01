@@ -191,14 +191,15 @@ export const copyProject = (source: string, label: string): string => {
     },
   })
   restoreManifests(dir)
-  // asdf and mise pick a tool's version by directory: outside this repository
-  // the copy would run the user's global bun or pnpm, not .tool-versions'.
-  const toolVersions = path.join(REPO_ROOT, '.tool-versions')
+  // mise picks a tool's version by directory: outside this repository the copy
+  // would run the user's global bun or pnpm, not mise.toml's. A [tools]-only
+  // mise.toml needs no `mise trust`.
+  const miseToml = path.join(REPO_ROOT, 'mise.toml')
   if (
-    !fs.existsSync(path.join(source, '.tool-versions')) &&
-    fs.existsSync(toolVersions)
+    !fs.existsSync(path.join(source, 'mise.toml')) &&
+    fs.existsSync(miseToml)
   ) {
-    fs.copyFileSync(toolVersions, path.join(dir, '.tool-versions'))
+    fs.copyFileSync(miseToml, path.join(dir, 'mise.toml'))
   }
   return dir
 }

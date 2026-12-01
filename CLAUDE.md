@@ -9,7 +9,7 @@ Always Up To Date (`autd`) is a CLI that keeps a project's dependencies up to da
 ## Development Commands
 
 - `pnpm run build` - Bundle `src/index.ts` with esbuild into `dist/index.cjs` and run the startup and externals checks (detail in `.claude/context/ai-context/project-structure.md`). tsc emits nothing, so the build does not type-check
-- `pnpm run build:binary` - After a build, compile `dist/index.cjs` with Bun (the `.tool-versions` version, on PATH) into `dist-binary/always-up-to-date-<version>-<triple>.tar.gz` (`.zip` for Windows) and `SHA256SUMS`, all five targets; `-- --target host` (or a Bun target or triple, repeatable) builds a subset (#265; detail in `project-structure.md`)
+- `pnpm run build:binary` - After a build, compile `dist/index.cjs` with Bun (the `mise.toml` version, on PATH) into `dist-binary/always-up-to-date-<version>-<triple>.tar.gz` (`.zip` for Windows) and `SHA256SUMS`, all five targets; `-- --target host` (or a Bun target or triple, repeatable) builds a subset (#265; detail in `project-structure.md`)
 - `pnpm run check-types` - `tsc --noEmit` over `src`, `__tests__` and `bench`, then `tsc -p scripts`
 - `pnpm run clean` - Remove `dist/` and `dist-binary/`
 - `pnpm test` - The unit suite (silent). One file: `pnpm test -- __tests__/path/to/test.test.ts`
@@ -22,13 +22,13 @@ Always Up To Date (`autd`) is a CLI that keeps a project's dependencies up to da
 
 ## Invariants
 
-- **pnpm only**, in commands, scripts and docs: never npx, npm or yarn for this repo (`engines.pnpm` is `>=12.0.0`; Node `^22.23.0 || >=24.17.0`, `.tool-versions` pins 24.22.1)
+- **pnpm only**, in commands, scripts and docs: never npx, npm or yarn for this repo (`engines.pnpm` is `>=12.0.0`; Node `^22.23.0 || >=24.17.0`, `mise.toml` pins 26.14.0)
 - **Failures propagate as a `StepError`** (`src/stepError.ts`, step `detect` / `discover` / `apply`) to the command, which reports once and exits 1 (`reportFailure`). Never catch and return an empty result: that turns an outage into "nothing to update" with exit 0. A failed registry lookup fails the run; the reader reports failures per package and never answers "no versions" for a network failure
 - **Manager commands are argument arrays** through `runCommand` / `runProcess` (`execFile`, no shell, no output cap), judged by exit code and parsable stdout, never by stderr
 - **Startup is lazy** (#109): `autd --version` initializes only commander, the command definitions and `src/managers/names.ts`. A command's definition imports only commander, `./options`, `@/managers/names` and types, and loads its action with `await import()`; actions import leaf modules (`src/utils` has no barrel). `__tests__/startup.test.ts` and the build's startup check (`STARTUP_SOURCES` / `STARTUP_PACKAGES`, `scripts/guards.ts`) fail when something heavy reaches startup: move the import into the action, never widen the lists (a new command's definition file is the one addition). Detail in `src/commands/CLAUDE.md`
 - **Honor every manager security default**: autd never overrides a manager's security setting. A manager's release-age gate (pnpm `minimumReleaseAge`, berry `npmMinimalAgeGate`, bun `minimumReleaseAge`, npm `min-release-age`; #166, #168) applies to every lookup, so autd never proposes a version the manager refuses for its age; overrides the manager enforces are held too. A new gate or setting is mirrored in the same change
 - **Current manager versions only**, verified by real runs: support the current version of each manager (and the Node LTS lines), and verify its behavior with a real run (record the version, date and probe IDs) rather than reading fields older versions honored. No compatibility code for older managers; yarn v1 stays supported because it is an existing path, so don't rip it out unasked
-- **Real installs only** for verification and bench rows: put each manager's real install directory (asdf's `installs/<pm>/<version>/bin`) first on PATH and run the real built CLI, never shims or wrappers. If a behavior can only be exercised through a wrapper (a registry 429 on demand), say so and list what stays unverified
+- **Real installs only** for verification and bench rows: put each manager's real install directory (mise's `installs/<tool>/<version>`, the directory `mise which <tool>` prints) first on PATH and run the real built CLI, never mise's shims or wrappers. If a behavior can only be exercised through a wrapper (a registry 429 on demand), say so and list what stays unverified
 - **Real captures only**: manager output and registry data in tests are captured from real runs (local paths scrubbed) and varied with `derive`, never hand-written (`__tests__/CLAUDE.md`)
 - **Never update `singlePackageJson.test.ts`'s snapshot to make a change pass**: it was reviewed once for #106 and regenerated once for #201
 - **Output**: human output goes through `logger`, never `console.log`. With `--json`, stdout is exactly one versioned document (#201, `schema/output.schema.json`); errors, warnings and debug lines go to stderr in every mode (#223)
@@ -62,7 +62,7 @@ Each line names where the detail lives. `pipeline.md` is `.claude/context/ai-con
 - `src/utils/`: config, policy, logger, installed versions, specs (`src/utils/CLAUDE.md`); registry, `.npmrc` and cache (`src/utils/REGISTRY.md`); the plan's passes (`src/utils/plan/CLAUDE.md`); writers (`src/utils/MANIFESTS.md`); report and rows (`src/utils/OUTPUT.md`)
 - `schema/`: `config.schema.json` (referenced by the `$schema` `init` writes) and `output.schema.json` (every `--json` document)
 - `scripts/`: the build, its guards and the standalone binaries (`project-structure.md`)
-- `packaging/`: what ships beside the binaries (`bun/`: Bun's license notice, its version kept equal to `.tool-versions` by a test; `homebrew/`: the formula template and `render.sh` the release's `homebrew` job pushes to the tap)
+- `packaging/`: what ships beside the binaries (`bun/`: Bun's license notice, its version kept equal to `mise.toml` by a test; `homebrew/`: the formula template and `render.sh` the release's `homebrew` job pushes to the tap)
 - `bench/`, `__tests__/`, `testRepos/`: `bench/CLAUDE.md`, `__tests__/CLAUDE.md`
 
 ## Documentation System

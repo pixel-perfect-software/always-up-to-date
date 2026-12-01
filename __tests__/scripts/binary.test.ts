@@ -75,11 +75,24 @@ describe('scripts/binary.ts', () => {
   })
 
   describe('pinnedBunVersion', () => {
-    it('reads the bun line of .tool-versions', () => {
+    it('reads the bun key of mise.toml, in single or double quotes', () => {
       expect(
-        pinnedBunVersion('pnpm 12.21.0\nnodejs 24.22.1\nbun 1.4.4\n'),
+        pinnedBunVersion("[tools]\nnode = '26.14.0'\nbun = '1.4.4'\n"),
       ).toBe('1.4.4')
-      expect(pinnedBunVersion('nodejs 24.22.1\n')).toBeNull()
+      expect(pinnedBunVersion('[tools]\nbun = "1.4.4"\n')).toBe('1.4.4')
+    })
+
+    it('tolerates a trailing comment and CRLF line endings', () => {
+      expect(pinnedBunVersion("[tools]\r\nbun = '1.4.4' # runtime\r\n")).toBe(
+        '1.4.4',
+      )
+    })
+
+    it('is null without a bun key under [tools]', () => {
+      expect(pinnedBunVersion("[tools]\nnode = '26.14.0'\n")).toBeNull()
+      expect(
+        pinnedBunVersion("[tools]\nnode = '26.14.0'\n[env]\nbun = '1.0.0'\n"),
+      ).toBeNull()
     })
   })
 
@@ -101,9 +114,9 @@ describe('scripts/binary.ts', () => {
 
     // A Bun bump fails here until packaging/bun/LICENSE.md is refreshed from
     // that release and VERSION is updated.
-    it('is vendored from the bun version .tool-versions pins', () => {
+    it('is vendored from the bun version mise.toml pins', () => {
       expect(read('packaging', 'bun', 'VERSION').trim()).toBe(
-        pinnedBunVersion(read('.tool-versions')),
+        pinnedBunVersion(read('mise.toml')),
       )
       expect(read('packaging', 'bun', 'LICENSE.md')).toMatch(/MIT/)
     })

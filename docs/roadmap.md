@@ -258,7 +258,7 @@ Goal: a machine without Node can run autd.
 - Bundled npm package with few runtime dependencies, done by #109: `dist/index.cjs` is one
   esbuild bundle and `@inquirer/prompts` is the only runtime dependency.
 - Standalone binaries (#265): `pnpm run build:binary` compiles `dist/index.cjs` with
-  `bun build --compile` (the `.tool-versions` Bun, 1.4.4) for macOS arm64 and x64, Linux x64 and
+  `bun build --compile` (the pinned Bun, 1.4.4) for macOS arm64 and x64, Linux x64 and
   arm64, and Windows x64. Bun 1.4.4's own ad-hoc linker signature runs on arm64 macOS: the
   invalid signature 1.4.0 emitted is gone. On a macOS runner the darwin pair is re-signed ad hoc
   as `ca.pixel-perfect.alwaysuptodate`, the scheme env-router uses. The plan's Developer ID and

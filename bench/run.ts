@@ -222,7 +222,7 @@ const dryRunJson = async (cli: string, cwd: string): Promise<string> => {
 const enableYarn = async (dir: string): Promise<void> => {
   fs.mkdirSync(dir, { recursive: true })
   try {
-    // From the repository, so asdf and mise resolve Node by its .tool-versions.
+    // From the repository, so mise resolves Node by its mise.toml.
     await runProcess(
       'corepack',
       ['enable', '--install-directory', dir, 'yarn'],
