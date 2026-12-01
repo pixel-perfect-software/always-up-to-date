@@ -230,7 +230,7 @@ const enableYarn = async (dir: string): Promise<void> => {
     )
   } catch (error) {
     throw new Error(
-      `corepack is not available: it ships with Node, run corepack enable\n${output(error) || String(error)}`,
+      `corepack is not on PATH: Node 25 and later ship none, and mise.toml pins it (mise install)\n${output(error) || String(error)}`,
     )
   }
   process.env.PATH = `${dir}${path.delimiter}${process.env.PATH ?? ''}`
