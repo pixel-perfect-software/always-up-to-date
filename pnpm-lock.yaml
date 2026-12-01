@@ -37,8 +37,8 @@ catalogs:
       specifier: 1.1.2
       version: 1.1.2
     provino:
-      specifier: 0.1.0-rc.14
-      version: 0.1.0-rc.14
+      specifier: 0.1.0-rc.16
+      version: 0.1.0-rc.16
     semver:
       specifier: 7.8.6
       version: 7.8.6
@@ -86,7 +86,7 @@ importers:
         version: 1.1.2
       provino:
         specifier: 'catalog:'
-        version: 0.1.0-rc.14(@oxc-project/types@0.159.0)(supports-color@7.2.0)
+        version: 0.1.0-rc.16(@oxc-project/types@0.159.0)(supports-color@7.2.0)
       semver:
         specifier: 'catalog:'
         version: 7.8.6
@@ -1225,8 +1225,8 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
-  provino@0.1.0-rc.14:
-    resolution: {integrity: sha512-rBUg3uFZW+oV8SXztknmBIcI/VpyjknG/h5gOGTgE5YD9fRz2rsxlrt2NbmqgjrVnv5rzyJnmHyT4m8e1tKazQ==}
+  provino@0.1.0-rc.16:
+    resolution: {integrity: sha512-DXeE1NQxB+tfEgMr2kpDSUElHv7J/44HlucoPk55gJGn5HMGZNEhMFu+GA0ioqKNAs8JxHmvf02pCpyQxCeJUg==}
     engines: {node: ^22.15.0 || >=24}
     hasBin: true
     peerDependencies:
@@ -2090,7 +2090,7 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  provino@0.1.0-rc.14(@oxc-project/types@0.159.0)(supports-color@7.2.0):
+  provino@0.1.0-rc.16(@oxc-project/types@0.159.0)(supports-color@7.2.0):
     dependencies:
       '@bcoe/v8-coverage': 0.2.3
       '@istanbuljs/schema': 0.1.6
