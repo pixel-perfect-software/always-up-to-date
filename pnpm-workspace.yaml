@@ -15,13 +15,13 @@ catalog:
   semver: 7.8.6
   "@biomejs/biome": 2.6.9
   "@swc/core": 1.16.22
-  "@types/node": 26.6.11
+  "@types/node": 26.6.12
   "@types/semver": 7.8.0
   ajv: 8.20.0
   esbuild: 0.28.2
   jest-coverage-badges: 1.1.2
   provino: 0.1.0-rc.17
-  typescript: 7.0.2
+  typescript: 7.1.2
 
 minimumReleaseAgeExclude:
   - provino
