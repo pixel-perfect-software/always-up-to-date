@@ -107,7 +107,7 @@ describe('CI workflow', () => {
     const job = /^ {2}homebrew-formula:\n((?:(?: {4}.*)?\n)+)/m.exec(
       workflow,
     )?.[1]
-    expect(job).toMatch(/os: \[ ?macos-15, ubuntu-24\.04 ?\]/)
+    expect(job).toMatch(/os: \[ ?macos-26, ubuntu-26\.04 ?\]/)
     expect(job).toMatch(/^\s+pnpm run build:binary$/m)
     expect(job).toMatch(/shellcheck packaging\/homebrew\/render\.sh/)
     expect(job).toMatch(/render\.sh .*"file:\/\/\$PWD\/dist-binary"/s)
@@ -161,7 +161,7 @@ describe('release workflow', () => {
   it('builds all five binaries on macOS, beside the publish', () => {
     const binaries = job('binaries')
     expect(binaries).toMatch(/^ {4}needs: check$/m)
-    expect(binaries).toMatch(/^ {4}runs-on: macos-15$/m)
+    expect(binaries).toMatch(/^ {4}runs-on: macos-26$/m)
     expect(binaries).toMatch(/^\s+- run: pnpm run build:binary$/m)
     expect(binaries).toMatch(/package-manager-cache: false/)
     expect(binaries).toMatch(/dist-binary\/SHA256SUMS/)
@@ -174,10 +174,10 @@ describe('release workflow', () => {
     const smoke = job('binaries-smoke')
     expect(smoke).toMatch(/needs: \[ check, binaries \]/)
     for (const [os, triple] of [
-      ['macos-15', 'aarch64-apple-darwin'],
-      ['macos-15-intel', 'x86_64-apple-darwin'],
-      ['ubuntu-24.04', 'x86_64-unknown-linux-gnu'],
-      ['ubuntu-24.04-arm', 'aarch64-unknown-linux-gnu'],
+      ['macos-26', 'aarch64-apple-darwin'],
+      ['macos-26-intel', 'x86_64-apple-darwin'],
+      ['ubuntu-26.04', 'x86_64-unknown-linux-gnu'],
+      ['ubuntu-26.04-arm', 'aarch64-unknown-linux-gnu'],
       ['windows-latest', 'x86_64-pc-windows-msvc'],
     ]) {
       expect(smoke).toContain(`{ os: ${os}, triple: ${triple} }`)
