@@ -97,10 +97,10 @@ jobs:
             if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
             echo "$tool=$version" >> "$GITHUB_OUTPUT"
           done
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: ${{ steps.tools.outputs.pnpm }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: mise.toml
           package-manager-cache: false
@@ -144,7 +144,7 @@ jobs:
   # can re-sign the darwin pair; Bun cross-compiles the other three.
   binaries:
     needs: check
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
     env:
       VERSION: ${{ needs.check.outputs.version }}
@@ -160,10 +160,10 @@ jobs:
             if [ -z "$version" ]; then echo "::error::mise.toml pins no $tool version."; exit 1; fi
             echo "$tool=$version" >> "$GITHUB_OUTPUT"
           done
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: ${{ steps.tools.outputs.pnpm }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: mise.toml
           package-manager-cache: false
@@ -208,10 +208,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, triple: aarch64-apple-darwin }
-          - { os: macos-15-intel, triple: x86_64-apple-darwin }
-          - { os: ubuntu-24.04, triple: x86_64-unknown-linux-gnu }
-          - { os: ubuntu-24.04-arm, triple: aarch64-unknown-linux-gnu }
+          - { os: macos-26, triple: aarch64-apple-darwin }
+          - { os: macos-26-intel, triple: x86_64-apple-darwin }
+          - { os: ubuntu-26.04, triple: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-26.04-arm, triple: aarch64-unknown-linux-gnu }
           - { os: windows-latest, triple: x86_64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
